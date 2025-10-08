@@ -62,9 +62,9 @@ The engine of all missiles, atmospheric and orbital, is defined via `thrust`, `b
 
 The aerodynamic forces on a missile are dependent on two values, `liftArea` and `dragArea`. Most missiles (especially in legacy mods) won't specify a separate `dragArea`, in these cases `liftArea` is used for both. The equation for the forces on the missile are the normal lift and drag equations:
 
-$$L = ½ \rho v^2 * \text{liftArea}*\text{GLOBAL LIFT MULTIPLIER} * C_L(AoA)$$
+$$L = ½ \rho v^2 * \text{liftArea}*\text{GLOBAL\\_LIFT\\_MULTIPLIER} * C_L(AoA)$$
 
-$$D = ½ \rho v^2 * \text{dragArea}*\text{GLOBAL DRAG MULTIPLIER} * C_D(AoA)$$
+$$D = ½ \rho v^2 * \text{dragArea}*\text{GLOBAL\\_DRAG\\_MULTIPLIER} * C_D(AoA)$$
 
 where $C_L(AoA)$ and $C_D(AoA)$ are the lift and drag coefficients at the missile's current AoA. Because the units of force in KSP are kN, `liftArea` and `dragArea` work out to be in terms of 1000 m² rather than something like m².
 
