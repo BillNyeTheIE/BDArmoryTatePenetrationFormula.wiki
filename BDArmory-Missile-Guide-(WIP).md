@@ -54,7 +54,7 @@ Relevant fields:
 - `cruiseDelay` - Time (in s) to wait after the boost stage before firing the cruise stage
 - `cruiseRangeTrigger` - Range (in m) from the target at which the cruise stage should fire (defaults to -1 which disables this function, intended for use with missiles that fire a motor when approaching the target).\
 - `spoolEngine` - Boolean, should the missile take time to get up to maximum thrust?
-- `maxTurnRateDPS` - Turn rate of missiles (in °/s). For atmospheric missiles, used as a general guideline for the AI to understand the maneuverability of the missile. For exo-atmospheric missiles see the [Orbital Flight Dynamics](## Orbital Flight Dynamics) section.
+- `maxTurnRateDPS` - Turn rate of missiles (in °/s). For atmospheric missiles, used as a general guideline for the AI to understand the maneuverability of the missile. For exo-atmospheric missiles see the [Orbital Flight Dynamics](##orbital-flight-dynamics) section.
 - `optimumAirspeed` - Average missile flight velocity (in m/s). Used in lead calculation and range estimation for the AI.
 - `useSimpleDrag` - Boolean, determines whether or not to use the full aerodynamic model or a simplified version (for things like bombs)
 - `simpleDrag` - Drag coefficient for the simple drag model. Gets multiplied with 0.008 * `partMass` (as an analogy for the drag area) in the drag equation.
@@ -75,7 +75,7 @@ All atmospheric missiles use a simple proportional controller for flight control
 
 Because the missile, like an arrow, is aerodynamically stable, there is a torque on the missile that wants to steer it towards the velocity/prograde vector, the flight controller also applies a torque to cancel this out, this torque is the **compensation torque**. The control torque is added with the compensation torque to get the final torque applied to the missile.
 
-The total torque of the missile is limited by `maxTorque`. If the summed torque exceeds `maxTorque`, then first the control torque is reduced until the total torque is below `maxTorque`, if this isn't enough and the compensation torque still exceeds `maxTorque`, then it will be reduced until it is below `maxTorque`. While the missile is limited to stay below this point, at high speeds and low altitudes (or with a low enough `maxTorque` value) it is possible for this limit to occur at a very low AoA. In this case, `steerMult` values that worked well at higher AoA values may cause oscillations that can lead to the missile going out of control. As with all games (and simulations, for the most part), KSP takes a timestepping approach to simulate physics, meaning that we break time down into little steps and move forwards one steps at a time. Because of this, if the oscillations take less time to happen than each step, the controller may not have time to react to the changes, and the oscillations may get worse. If you see your missile losing control at high speeds and low AoA, particularly at low altitudes, and you see the torque value maxing out, first try reducing `steerMult` if possible. If this doesn't help, either try reducing the top speed of the missile, or increasing the `maxTorque`. If you still want the missile to be limited in performance at high speeds, check out `gLimit` in the [Advanced Atmospheric Flight Dynamics](## Advanced Atmospheric Flight Dynamics) section.
+The total torque of the missile is limited by `maxTorque`. If the summed torque exceeds `maxTorque`, then first the control torque is reduced until the total torque is below `maxTorque`, if this isn't enough and the compensation torque still exceeds `maxTorque`, then it will be reduced until it is below `maxTorque`. While the missile is limited to stay below this point, at high speeds and low altitudes (or with a low enough `maxTorque` value) it is possible for this limit to occur at a very low AoA. In this case, `steerMult` values that worked well at higher AoA values may cause oscillations that can lead to the missile going out of control. As with all games (and simulations, for the most part), KSP takes a timestepping approach to simulate physics, meaning that we break time down into little steps and move forwards one steps at a time. Because of this, if the oscillations take less time to happen than each step, the controller may not have time to react to the changes, and the oscillations may get worse. If you see your missile losing control at high speeds and low AoA, particularly at low altitudes, and you see the torque value maxing out, first try reducing `steerMult` if possible. If this doesn't help, either try reducing the top speed of the missile, or increasing the `maxTorque`. If you still want the missile to be limited in performance at high speeds, check out `gLimit` in the [Advanced Atmospheric Flight Dynamics](##advanced-atmospheric-flight-dynamics) section.
 
 `maxTorque` is ramped up after launch using `torqueRampUp`, which is multiplied with the time after launch to get the current torque, until you reach `maxTorque`. Lower values allow for the missile to start maneuvering slowly after launch.
 
@@ -91,7 +91,16 @@ where `simpleDrag` is used as a pseudo-drag coefficient and $0.008 * \text{partM
 
 $$\tau = D * \frac{\text{AoA}}{20} * \text{simpleStableTorque} $$
 
-to oppose any deviation from the prograde/velocity vector. If the bomb has a deploy animation, like the SnakeEye bomb in BDA+, `deployedDrag` replaces `simpleDrag` after the deploy animation. 
+to oppose any deviation from the prograde/velocity vector. If the bomb has a deploy animation, like the SnakeEye bomb in BDA+, `deployedDrag` replaces `simpleDrag` after the deploy animation.
+
+## Advanced Motor Configuration
+
+Relevant Fields:
+- `useFuel` - Boolean value, whether or not missiles should burn fuel
+- `boosterFuelMass` - Mass of the booster fuel (in t) (**NOTE** for decoupling boosters, `boosterMass` is the dry weight of the booster and should *NOT* include this)
+- `cruiseFuelMass` - Mass of the cruise motor fuel (in t)
+
+If the missile should burn fuel as it fires its motor, `useFuel` should be set to true and `boosterFuelMass` and `cruiseFuelMass` should be specified. When a missile has these parameters set, the right click menu in the hangar will detail the missile's $\delta v$. Note that if one of the motors doesn't burn fuel (by setting its fuel mass to 0), it will **not** contribute to the $\delta v$ readout, even if it provides the missile with $\delta v$. If the missile throttles its motor, it will not burn for `boostTime`/`cruiseTime` but instead for however long the fuel lasts.
 
 ## Orbital Flight Dynamics
 
@@ -104,13 +113,13 @@ Orbital missiles, compared to atmospheric ones, are fairly simple. The boost and
 
 ## Advanced Atmospheric Flight Dynamics
 Relevant Fields:
-- `gLimit` - Missile normal g limit
-- `gMargin` - Allowable error in gLimit for aerodynamic efficiency
 - `liftArea`/`dragArea` - Can have multiple values for boost, cruise (if `decoupleBoosters` is true), boost deploy (if a `deployAnimation` exists) and cruise deploy (if `cruiseDeployAnimation` exists).
 - `maxTorqueAero` - **NEW FIELD** - Aerodynamic torque, given in units of kN-m / Pa (of dynamic pressure), multiple values for boost, cruise, boost deploy and cruise deploy
 - `deployedLiftInCruise` - **NEW FIELD** - Boolean, whether or not to use the deployed values in the cruise stage
 - `maxTorque` - Can have multiple values for boost, cruise and post-thrust stages
 - `steerMult` - Can have multiple values for boost and cruise
+- `gLimit` - Missile normal g limit
+- `gMargin` - Allowable error in gLimit for aerodynamic efficiency
 
 To differentiate from thrust-vectoring missiles, `maxTorqueAero` was added to BDA+. It represents the torque provided by aerodynamic control surfaces on the missile, replacing the legacy `maxTorque` which, when working on advanced missile configs, represents thrust-vectoring torque. The equation used is:
 
@@ -125,3 +134,5 @@ For the aerodynamic terms, `liftArea`, `dragArea` and `maxTorqueAero`, you can i
 You can input up to 3 values in `maxTorque`, as it is used to represent thrust-vectoring or some kind of RCS attitude control system. The first value is used during the boost stage, the second during the cruise stage and the third after the cruise stage ends.
 
 For `steerMult`, as missile mass and characteristics might change between the boost and cruise stages, you can input two values, the first is used during the boost stage and the second is used after the boost stage ends.
+
+Missiles can make use of the g-limiter by setting a `gLimit`, this will also enable advanced guidance behavior, where there different guidance laws can fly the missile based on g-commands which allow for much more efficient flight profiles. While the missile flight model will stall at 30° of AoA, while the motor is still firing, some missiles have enough thrust to pull higher g-loads than what would be possible purely aerodynamically by going to higher AoAs. This however, comes at the cost of stalling the missile and massively increasing drag, `gMargin` allows the missile to under-steer up to `gMargin` g's in order to remain aerodynamically efficient. When a g-command that exceeds the maximum g's the missile can pull while remaining efficient by more than `gMargin`is requested, the missile will be allowed to make that tighter turn. Generally speaking, it is better to use a more efficient guidance profile than to rely upon `gMargin`, however.
