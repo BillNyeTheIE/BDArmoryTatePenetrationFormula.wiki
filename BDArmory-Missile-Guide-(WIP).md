@@ -1,8 +1,9 @@
-## Modelling
+## Modelling and Booster Definitions
 Relevant Fields:
  - `boostTransform` - Name of the base transform(s) for boosters (if they exist), as well as any emitters (exhausts, etc.) used during the boost stage
  - `decoupleBoosters` - Boolean for whether or not there are boosters that should be decoupled after the boost stage
  - `boosterDecoupleSpeed` - Speed (in m/s) the boosters should be decoupled at.
+ - `boosterMass` - Mass (in t) of the booster
  - `boostExhaustTransformName` - Name of the transform(s) to attach the boost exhaust to (if baked in emitters are not used)
  - `boostExhaustPrefabPath` - Location in GameData where BDArmory should look for the boost exhaust prefab
  - `exhaustPrefabPath` - Location in GameData where BDArmory should look for the exhaust prefab
@@ -17,7 +18,9 @@ Relevant Fields:
 
 BDArmory expects the part transform (or a transform called `missileTransform`) to point forwards (in Blender this would be the Y+ axis) along the direction of flight. This serves as the main orientation of the missile.
 
-`boostTransform` should be the parent of any boosters attached to the missile, as well as any baked-in particle emitters that are used during the boost stage. If `decoupleBoosters` is set to true, `boostTransform` and anything attached to it will be decoupled at the end of the boost stage at a speed of `boosterDecoupleSpeed` m/s. If you don't want to use baked-in particle emitters and want to use a pre-built exhaust prefab (like those found in the `GameData/BDArmory/Models/exhaust` folder, create transforms where you want these to be attached, orient them such that up (in Blender this would be the Z+ axis) points along the direction you want the exhaust to be in, and define it in the config via `boostExhaustTransformName`. For the cruise stage, these transforms should be called `exhaustTransform` (custom transform names are not supported for this).
+`boostTransform` should be the parent of any boosters attached to the missile, as well as any baked-in particle emitters that are used during the boost stage. Any particle emitters not under `boostTransform` will be used for the cruise stage (unless otherwise specified, such as for RCS thrusters). If `decoupleBoosters` is set to true, `boostTransform` and anything attached to it will be decoupled at the end of the boost stage at a speed of `boosterDecoupleSpeed` m/s, reducing the mass of the missile by `boosterMass` t.
+
+If you don't want to use baked-in particle emitters and want to use a pre-built exhaust prefab (like those found in the `GameData/BDArmory/Models/exhaust` folder, create transforms where you want these to be attached, orient them such that up (in Blender this would be the Z+ axis) points along the direction you want the exhaust to be in, and define it in the config via `boostExhaustTransformName`. For effects for the cruise stage, the transforms should be called `exhaustTransform` (custom transform names are not supported for this).
 
 If a missile is intended to have RCS thrusters, these must be baked into the model using Unity. The particle emitters should be called `rcsUp`, `rcsDown`, `rcsLeft`, `rcsRight` and `rcsForward` respectively. Currently, only one particle emitter is supported for the up/down/left/right directions, however multiple `rcsForward` emitters can be used.
 
@@ -37,22 +40,22 @@ Relevant settings:
 
 Relevant fields:
 - `aero` - Boolean value, all missiles that use aerodynamics should have this set to true.
-- `liftArea` - Area used in lift equation, note that the BD missile lift coefficient curve goes up to a maximum value of 1.5. Also used for drag if no `dragArea` is set. Note that the units are in 1000 m² due to legacy config compatibility reasons, so any area taken from a real missile needs to be divided by 1000.
+- `liftArea` - Area (in 1000 m²) used in lift equation, note that the BD missile lift coefficient curve goes up to a maximum value of 1.5. Also used for drag if no `dragArea` is set. Note that the units are in 1000 m² due to legacy config compatibility reasons, so any area taken from a real missile needs to be divided by 1000.
 - `dragArea` - Area used in drag equation. Same note as above.
 - `steerMult` - Multiplies the ° of error in the pointing direction to get the control torque.
-- `maxTorque` - Maximum control torque in kN-m.
-- `torqueRampUp` - Used to slowly increase maximum available torque post-launch, up to `maxTorque`, in kN-m/s.
+- `maxTorque` - Maximum control torque (in kN-m).
+- `torqueRampUp` - Increase in available torque per second (in kN-m/s). Used to slowly increase maximum available torque post-launch, up to `maxTorque`.
 - `aeroSteerDamping` - Damping torque, given in units of kN-m / (radians / s). Is multiplied with the missile's current angular velocity.
-- `maxAoA` - Maximum missile angle of attack (AoA) in °
-- `thrust` - Missile thrust for the boost stage in kN
-- `boostTime` - Time in seconds that the boost stage should fire for
-- `cruiseThrust` - Missile thrust for the cruise stage in kN
-- `cruiseTime` - Time in seconds that the cruise stage should fire for
-- `cruiseDelay` - Time in seconds to wait after the boost stage before firing the cruise stage
-- `cruiseRangeTrigger` - Range in m from the target at which the cruise stage should fire (defaults to -1 which disables this function, intended for use with missiles that fire a motor when approaching the target).\
+- `maxAoA` - Maximum missile angle of attack (AoA) (in °)
+- `thrust` - Missile thrust (in kN) for the boost stage
+- `boostTime` - Time (in s) that the boost stage should fire for
+- `cruiseThrust` - Missile thrust (in kN) for the cruise stage
+- `cruiseTime` - Time (in s) that the cruise stage should fire for
+- `cruiseDelay` - Time (in s) to wait after the boost stage before firing the cruise stage
+- `cruiseRangeTrigger` - Range (in m) from the target at which the cruise stage should fire (defaults to -1 which disables this function, intended for use with missiles that fire a motor when approaching the target).\
 - `spoolEngine` - Boolean, should the missile take time to get up to maximum thrust?
-- `maxTurnRateDPS` - Turn rate of missiles in °/s. For atmospheric missiles, used as a general guideline for the AI to understand the maneuverability of the missile. For exo-atmospheric missiles see the [Orbital Flight Dynamics](## Orbital Flight Dynamics) section.
-- `optimumAirspeed` - Average missile flight velocity in m/s. Used in lead calculation and range estimation for the AI.
+- `maxTurnRateDPS` - Turn rate of missiles (in °/s). For atmospheric missiles, used as a general guideline for the AI to understand the maneuverability of the missile. For exo-atmospheric missiles see the [Orbital Flight Dynamics](## Orbital Flight Dynamics) section.
+- `optimumAirspeed` - Average missile flight velocity (in m/s). Used in lead calculation and range estimation for the AI.
 - `useSimpleDrag` - Boolean, determines whether or not to use the full aerodynamic model or a simplified version (for things like bombs)
 - `simpleDrag` - Drag coefficient for the simple drag model. Gets multiplied with 0.008 * `partMass` (as an analogy for the drag area) in the drag equation.
 - `deployedDrag` - Drag coefficient for the simple drag model after the deploy animation plays.
@@ -80,12 +83,45 @@ The total torque of the missile is limited by `maxTorque`. If the summed torque 
 $$\dot\theta = \frac{a}{v}$$
 where $a$ is the centripetal acceleration of the vehicle and $v$ is its velocity. For missiles, take the g capability of the missile, multiply it by 9.81 m/s and divide that by the `optimumAirspeed` of the missile to get a rough number you can use for `maxTurnRateDPS`. `optimumAirspeed` is used for missile dynamic range determination, firing lead determination and also for missile evasion. It should be the average expected speed of the missile.
 
+For bombs, sometimes it's desireable not to use the full aerodynamic system, in which case `liftArea` can be set to 0 and instead, `useSimpleDrag` may be set to true. The equation for drag here is:
+
+$$D = ½ \rho v^2 * 0.008 * \text{partMass} * \text{simpleDrag} $$
+
+where `simpleDrag` is used as a pseudo-drag coefficient and $0.008 * \text{partMass}$ is used as a pseudo-dragArea. Stability is provided by `simpleStableTorque` which applies a torque of:
+
+$$\tau = D * \frac{\text{AoA}}{20} * \text{simpleStableTorque} $$
+
+to oppose any deviation from the prograde/velocity vector. If the bomb has a deploy animation, like the SnakeEye bomb in BDA+, `deployedDrag` replaces `simpleDrag` after the deploy animation. 
+
 ## Orbital Flight Dynamics
+
+Relevant Fields:
+- `maxTurnRateDPS` - For orbital missiles, this represents the maximum turn rate of the missile in °/s.
+- `hasRCS` - Boolean, must be set to true if the missile has RCS thrusters
+- `rcsThrust` - Thrust provided by the RCS thrusters in kN.
+
+Orbital missiles, compared to atmospheric ones, are fairly simple. The boost and cruise stage configuration is identical to that of atmospheric missiles, as covered above. The missile will be able to use its RCS thrusters up until the end of the cruise stage.
 
 ## Advanced Atmospheric Flight Dynamics
 Relevant Fields:
-- `maxTorqueAero` - Aerodynamic torque, given in units of kN-m / Pa (of dynamic pressure).
+- `gLimit` - Missile normal g limit
+- `gMargin` - Allowable error in gLimit for aerodynamic efficiency
+- `liftArea`/`dragArea` - Can have multiple values for boost, cruise (if `decoupleBoosters` is true), boost deploy (if a `deployAnimation` exists) and cruise deploy (if `cruiseDeployAnimation` exists).
+- `maxTorqueAero` - **NEW FIELD** - Aerodynamic torque, given in units of kN-m / Pa (of dynamic pressure), multiple values for boost, cruise, boost deploy and cruise deploy
+- `deployedLiftInCruise` - **NEW FIELD** - Boolean, whether or not to use the deployed values in the cruise stage
+- `maxTorque` - Can have multiple values for boost, cruise and post-thrust stages
+- `steerMult` - Can have multiple values for boost and cruise
 
-`maxTorqueAero` represents the torque provided by aerodynamic control surfaces on the missile, replacing the legacy `maxTorque` which, when working on advanced missile configs, represents thrust-vectoring torque. The equation used is:
+To differentiate from thrust-vectoring missiles, `maxTorqueAero` was added to BDA+. It represents the torque provided by aerodynamic control surfaces on the missile, replacing the legacy `maxTorque` which, when working on advanced missile configs, represents thrust-vectoring torque. The equation used is:
+
 $$\tau_\text{aerodynamic} = ½ \rho v^2 * \text{maxAeroTorque}$$
+
 Because this grows with velocity squared, generally it's a good idea to either set it based on desired torque at `optimumAirspeed` at sea level (where $\rho = 1.225 m^3$), or to set it based on desired torque at a minimum control speeed. Missiles with `maxAeroTorque` set will not generally be torque limited at higher speeds and `gLimit` should be used to limit the missile's maneuverability at high speeds.
+
+For advanced aerodynamic models, `liftArea`, `dragArea`, `maxTorqueAero`, `maxTorque` and `steerMult` all support multiple values to specify the missile's flight model at different stages in flight, formatted as comma separated numbers.
+
+For the aerodynamic terms, `liftArea`, `dragArea` and `maxTorqueAero`, you can input up to 4 values. The first value is used in the boost stage, then, if a booster is dropped (via `decoupleBoosters`), the second value will be used. The third and fourth values are **added** to the current `liftArea`/`dragArea`/`maxTorqueAero` when the deploy animation and cruise deploy animation play. If the boost deploy values should *also* be used in the cruise stage (for example, if the missile doesn't drop a booster, or if the cruise deploy animation deploys a separate pair of wings that don't replace the deploy animation's) then `deployedLiftInCruise` should be set to true, otherwise the value is lost once the boost stage is over. Note that if you don't want to use one of the values, you can simply set it to -1 or 0, but you cannot skip a value, I.E. if your missile doesn't drop a booster but it does have a deploy animation, you still have to write `1,-1,1`.
+
+You can input up to 3 values in `maxTorque`, as it is used to represent thrust-vectoring or some kind of RCS attitude control system. The first value is used during the boost stage, the second during the cruise stage and the third after the cruise stage ends.
+
+For `steerMult`, as missile mass and characteristics might change between the boost and cruise stages, you can input two values, the first is used during the boost stage and the second is used after the boost stage ends.
