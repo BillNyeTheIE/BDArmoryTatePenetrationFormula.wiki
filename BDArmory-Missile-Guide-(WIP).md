@@ -306,7 +306,7 @@ Relevant Fields:
 
 For some guidance types, like GPS and inertial targeting, a terminal seeker is required to ensure hits against a moving, maneuvering target. This is where `terminalGuidanceType` can be useful, currently, aside from laser targeting, all other targeting types are supported for terminal targeting. If `terminalGuidanceShouldActivate` is `true`, the missile will swap over to use `terminalGuidanceType` at a distance of `terminalGuidanceDistance`, however how the handoff is performed depends on the `dumbTerminalGuidance` setting. If set to `true`, the seeker will swap over, regardless of whether or not it has locked onto a target, if `false` however, the missile will wait until it locks on to a target before handing over targeting to `terminalGuidanceType`. If specified, `terminalSeekerTimeout` will replace `seekerTimeout` as well. Do note that the seeker will look for a target in the viscinity of the current target position provided by `targetingType`, hwoever, it will lock on to whatever target it finds in the area, as long as it fits its engagement criteria, including IFF if `hasIFF` is `true`. To maximize chances of locking on to the correct target, the terminal seeker should have a range greater than `terminalGuidanceDistance` against the expected target.
 
-# Miscellanious Missile Parameters
+# Miscellaneous Missile Parameters
 
 Relevant Fields:
 - `missileRadarCrossSection` - Radar cross-section of the missile (in m²). Defaults to 999.
