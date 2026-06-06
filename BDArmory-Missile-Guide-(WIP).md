@@ -316,6 +316,9 @@ Relevant Fields:
 - `UseStaticMaxLaunchRange` - Boolean, should the missile not use the dynamic launch range feature. Defaults to `false`.
 - `engineFailureRate` - % chance that the engine will fail to start (from 0-1). Defaults to 0.
 - `guidanceFailureRate` - % chance that the guidance will fail PER SECOND after launch (from 0-1). Defaults to 0. NOTE: this probability should be very low if used!
+- `missileType` - What kind of missile is this? Can be `bomb`, `torpedo`, or `missile`.
+
+Note that `missileType` affects AI usage of the weapon, `bomb` types will use the bombing AI, `torpedo` will use the torpedo AI, while `missile` just uses the general AI.
 
 # Missile Guidance Laws
 
@@ -465,12 +468,16 @@ Due to the more complex nature of this guidance law, tuning is more complicated.
 - If your missile starts to twitch and/or maneuver erratically, try reducing the `steerMult` and/or the `maxTorque`. This is typically caused by missiles  over-steering. While this problem sometimes appears with other `homingType`s this is especially a problem for `aamloft` as well as `pronav`/`augpronav`.
 
 This guidance law is useful for:
-- Advanced AAMs
+- Advanced SAMs and AAMs
 - Some advanced AGMs
+- Any missiles that fly a lofted trajectory
 
 ## Orbital / RCS Guidance (`homingType = rcs` / `homingType = orbital`)
 
-This guidance law will try to accelerate towards a target whilst zeroing out any relative velocity that isn't in the direction of the target. When not launched from a turret and in a vacuum, the missile will first move away from the launching vessel before thrusting towards the target. Note that RCS thrusters greatly improve this guidance law's performance, for info on how to set them up refer to [Modelling and Booster Definitions](#modelling-and-booster-definitions) and [Orbital Flight Dynamics](#orbital-flight-dynamics). Note that the missile should 
+This guidance law will try to accelerate towards a target whilst zeroing out any relative velocity that isn't in the direction of the target. When not launched from a turret and in a vacuum, the missile will first move away from the launching vessel before thrusting towards the target. Note that RCS thrusters greatly improve this guidance law's performance, for info on how to set them up refer to [Modelling and Booster Definitions](#modelling-and-booster-definitions) and [Orbital Flight Dynamics](#orbital-flight-dynamics). Note that this guidance assumes that the missile does not run out of fuel prior to intercept.
+
+This guidance law is useful for:
+- Exo-atmospheric missiles
 
 ## Proportional Navigation / Pronav Guidance (`homingType = pronav`)
 
@@ -563,6 +570,11 @@ Kappa guidance is an optimal guidance law which attempts to maximize a missile's
 Just as with loft guidance, while the missile is climbing, the missile calculates the distance and altitude required for the missile to level out and then dive to the specified `LoftTermAngle` at the second value of `maneuvergLimit`, however instead of a ballistic calculation the simple angle of the LoS to the target is used. When the dive angle exceeds the `LoftTermAngle`, the missile swaps over to midcourse guidance. The level-off maneuver is slightly different from loft guidance's implementation, a quarter of the third value of `maneuvergLimit` is used as the maximum g the missile should pull during the maneuver at 600 m/s, at airspeeds above / below 600 m/s, the missile will pull more / less in a linear relation. A quarter of the value is used as this allows the default value of 20 g to be used directly, and the g command is linearly related to airspeed to reduce excessively aggressive maneuvers at low speed, and to limit the turn distance at high speeds. Users should play around with these values until they get their ideal behavior.
 
 Generally speaking, this guidance law is much easier to tune than Loft Guidance, simply set the desired loft parameters and `kappaAngle` and the guidance law will take care of the rest for you. Smaller values of `LoftTermAngle` mean that your missile will fly through denser air for longer due to a shallow dive angle while larger values of `LoftTermAngle` means your missile will have to make a larger correction when it starts its dive so this needs to be optimized for your missile and its intended targets. `LoftRangeOverride` can be useful for tuning this behavior as well. Steeper `kappaAngle` values will mean your missile will try to do a steeper dive, allowing you to fly through less of the thicker atmosphere at lower altitudes, but very steep trajectories may make it hard for your missile to hit a target.
+
+This guidance law is useful for:
+- Advanced AAMs and SAMs
+- Some advanced AGMs
+- Any missiles that fly a lofted trajectory
 
 ## Terminal Guidance Law
 
