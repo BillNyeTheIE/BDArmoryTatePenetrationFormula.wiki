@@ -86,9 +86,9 @@ To try and mitigate any oscillations, `aeroSteerDamping` may be used. This is co
 
 `maxTorque` is ramped up after launch using `torqueRampUp`, which is multiplied with the time after launch to get the current torque, until you reach `maxTorque`. Lower values allow for the missile to start maneuvering slowly after launch.
 
-`maxTurnRateDPS` and `optimumAirspeed` are primarily used for AI decision-making (aside from orbital missiles). Missiles with higher `maxTurnRateDPS` will be prioritized by the AI for targeting aerial targets. It should be set to a value representatitive of the performance of the missile, remember that the turn rate of a vehicle is:
+`maxTurnRateDPS` and `optimumAirspeed` are primarily used for AI decision-making (aside from orbital missiles). Missiles with higher `maxTurnRateDPS` will be prioritized by the AI for targeting aerial targets. It should be set to a value representatitive of the performance of the missile, remember that the turn rate of a vehicle in °/s is:
 
-$$\dot\theta = \frac{a}{v}$$
+$$\dot\theta = \frac{a}{v} * \frac{180}{\pi}$$
 
 where $a$ is the centripetal acceleration of the vehicle and $v$ is its velocity. For missiles, take the g capability of the missile, multiply it by 9.81 m/s and divide that by the `optimumAirspeed` of the missile to get a rough number you can use for `maxTurnRateDPS`. `optimumAirspeed` is used for missile dynamic range determination, firing lead determination and also for missile evasion. It should be the average expected speed of the missile.
 
@@ -174,6 +174,21 @@ The max AoA plot is fairly straightforwards. It represents the max allowable AoA
 As previously discussed, torque is another limiting factor for missile maneuverability. Understanding the limitations brought on by `maxTorqueAero` can be difficult, and coming up with good values for it even moreso. To that end, the program will plot both the required torque for max instantaneous turn rate at given conditions, and, to allow a better understanding of when a missile is torque limited, the torque margin. The torque margin plot shows how much excess torque is available to the missile, at points where this plot reads 0, the missile becomes torque limited. By inputing an excess `maxTorque` value, you can read the required torque plot to give you an idea of how much torque you need at a given altitude/airspeed and inform your choice of `maxTorqueAero`. Then, you can test this value out with your desired `maxTorque` value, and see if the performance meets your requirements.
 
 An additional plot will appear if your missile encounters conditions where it may potentially lose control, primarily at higher speeds and lower altitudes. This plot is not an absolute indicator of a potential problem, but you should test fire your missile at these conditions and see if the controller is able to keep the missile under control.
+
+# Miscellaneous Missile Parameters
+
+Relevant Fields:
+- `missileRadarCrossSection` - Radar cross-section of the missile (in m²). Defaults to 999.
+- `minLaunchSpeed` - Minimum airspeed at which the missile may be launched (in m/s). Defaults to 0.
+- `minStaticLaunchRange` - Minimum range the missile may be fired at at standstill (in m).
+- `maxStaticLaunchRange` - Maximum range the missile may be fired at at standstill (in m).
+- `UseStaticMaxLaunchRange` - Boolean, should the missile not use the dynamic launch range feature. Defaults to `false`.
+- `engineFailureRate` - % chance that the engine will fail to start (from 0-1). Defaults to 0.
+- `guidanceFailureRate` - % chance that the guidance will fail PER SECOND after launch (from 0-1). Defaults to 0. NOTE: this probability should be very low if used!
+- `missileType` - What kind of missile is this? Can be `bomb`, `torpedo`, or `missile`.
+- `rndAngVel` - Random angular velocity (in rad/s) that the missile should have when dropped.
+
+Note that `missileType` affects AI usage of the weapon, `bomb` types will use the bombing AI, `torpedo` will use the torpedo AI, while `missile` just uses the general AI.
 
 # Targeting
 
@@ -305,20 +320,6 @@ Relevant Fields:
 - `terminalSeekerTimeout` - Seeker timeout for the terminal phase (in s).
 
 For some guidance types, like GPS and inertial targeting, a terminal seeker is required to ensure hits against a moving, maneuvering target. This is where `terminalGuidanceType` can be useful, currently, aside from laser targeting, all other targeting types are supported for terminal targeting. If `terminalGuidanceShouldActivate` is `true`, the missile will swap over to use `terminalGuidanceType` at a distance of `terminalGuidanceDistance`, however how the handoff is performed depends on the `dumbTerminalGuidance` setting. If set to `true`, the seeker will swap over, regardless of whether or not it has locked onto a target, if `false` however, the missile will wait until it locks on to a target before handing over targeting to `terminalGuidanceType`. If specified, `terminalSeekerTimeout` will replace `seekerTimeout` as well. Do note that the seeker will look for a target in the viscinity of the current target position provided by `targetingType`, hwoever, it will lock on to whatever target it finds in the area, as long as it fits its engagement criteria, including IFF if `hasIFF` is `true`. To maximize chances of locking on to the correct target, the terminal seeker should have a range greater than `terminalGuidanceDistance` against the expected target.
-
-# Miscellaneous Missile Parameters
-
-Relevant Fields:
-- `missileRadarCrossSection` - Radar cross-section of the missile (in m²). Defaults to 999.
-- `minLaunchSpeed` - Minimum airspeed at which the missile may be launched (in m/s). Defaults to 0.
-- `minStaticLaunchRange` - Minimum range the missile may be fired at at standstill (in m).
-- `maxStaticLaunchRange` - Maximum range the missile may be fired at at standstill (in m).
-- `UseStaticMaxLaunchRange` - Boolean, should the missile not use the dynamic launch range feature. Defaults to `false`.
-- `engineFailureRate` - % chance that the engine will fail to start (from 0-1). Defaults to 0.
-- `guidanceFailureRate` - % chance that the guidance will fail PER SECOND after launch (from 0-1). Defaults to 0. NOTE: this probability should be very low if used!
-- `missileType` - What kind of missile is this? Can be `bomb`, `torpedo`, or `missile`.
-
-Note that `missileType` affects AI usage of the weapon, `bomb` types will use the bombing AI, `torpedo` will use the torpedo AI, while `missile` just uses the general AI.
 
 # Missile Guidance Laws
 
@@ -586,3 +587,130 @@ Relevant Fields:
 Setting `terminalHoming = true` allows you to use two types of `homingType` one for the initial boost/midcourse phase of the missile's flight and one for the terminal phase of the missile's flight. To do so, set `homingType` to whatever the boost/midcourse guidance law should be and then set `terminalHomingType` to be whatever the terminal guidance law should be. For example, `augpronav` and `pronav` tend to over-lead the target at long ranges causing missiles to lose a lot of speed whenever the target makes small turns. To remedy this, you could use `homingType = aam` for the boost/midcourse guidance and then set `terminalHomingType = augpronav/pronav` in order to take advantage of the improved hit rates. Remember to set `terminalHomingRange` far enough so your `terminalHomingType` actually gets a chance to kick in! For example, the `aam` -> `augpronav`/`pronav` missile could have a `terminalHomingRange = 2000`.
 
 Let your creativity flow! Try out all kinds of combinations, not all combinations are guaranteed to work, or even be effective, but many can prove to be far more effective than the `homingType`s used on their own!
+
+# Fuzes
+
+## Proximity and Impact Fuzing
+
+Relevant Fields:
+- `proxyDetonate` - Boolean, does the missile have a proxy fuze? Defaults to `true`.
+- `DetonateAtMinimumDistance` - Boolean, can missile wait until it is at minimum dist before detonating? Defaults to `false`. Adjustable in hangar if `DetonateAtMinimumDistance` is set to `true`.
+- `DetonationDistance` - Distance the proximity fuze should trigger at (in m). Defaults to -1, which sets the fuze automatically based on the warhead and guidance type.
+- `adjustableProxyFuze` - Boolean, can detonation distance be adjusted by the user in the hangar? Defaults to `true`.
+- `fuzeArmingDelay` - Delay post-launch until the fuze is armed (in s). Defaults to 0.
+- `impactFuzeArmingDelay` - Boolean, is the impact fuze affected by `fuzeArmingDelay`. Defaults to `false`.
+- `proximityFuzeInhibitionAlt` - Altitude below which the the proximity fuze will not function (in m). Defaults to -1 (which disables the feature).
+
+The proximity and impact fuze are the most basic fuzes in BDA+. All missiles have impact fuzing, whether or not a missile has proximity fuzing can be adjusted via `proxyDetonate`. If `DetonateAtMinimumDistance` is set to `true` in the missile config, the user can adjust whether or not this feature is used in the hangar, but this will not be available in the hangar if it is set to `false`. For all air-to-air missiles, leaving `DetonationDistance` as -1 will automatically set the `DetonationDistance` at a quarter of the blast radius, but this can also be defined in the config. If this value shouldn't be user-adjustable in the hangar, `adjustableProxyFuze` can be set to `false` to disable it. While all BDA+ missiles have a default safety check to prevent missiles from detonating close to the firing vessel, an adjustable fuze delay can be set using `fuzeArmingDelay`, and if `impactFuzeArmingDelay` is set to `true`, the impact fuze also requires the delay to elapse before being armed. Finally, to simulate ground clutter making proximity fuzing difficult, `proximityFuzeInhibitionAlt` allows the user to set an altitude below which the missile will not use its proximity fuze.
+
+## Time Fuze
+
+Relevant Fields:
+- `isTimed` - Boolean, does the missile have a time fuze? Defaults to `false`.
+- `detonationTime` - Time fuze detonation time (in s). Defaults to 2. Adjustable in hangar.
+
+The current time fuze in BDA+ is an in-hangar adjustable fuze, which requires `isTimed` to be `true`, and allows user selection of the detonation time between 2s-30s.
+
+## Altitude Fuzing
+
+Relevant Fields:
+- `altitudeFuzeMode` - Missile altitude fuze, can be -2 or 2 for descending / ascending MSL, -1 or 1 for descending / ascending radar alt, or 0 for none.
+- `altitudeDetonationAlt` - Altitude the fuze should be detonated at (in m).
+
+The altitude fuze has 4 distinct modes, in addition to the standard off-setting, which is mode 0, there are the sea-level referencing modes (-2 and 2) and the radar altitude referencing modes (-1 and 1). Negative values mean the missile will only detonate on the way down, while positive values mean the missile will only detonate on the way up. Descending modes are useful for things like airburst munitions and bomblet dispensers, while ascending modes are useful for things like multi-stage missiles using `MultiMissileLauncher`s.
+
+# Warheads
+
+Warheads come in five varieties, explosive warheads, nuclear warheads, EMP warheads, cluster bombs and custom warheads, all of which require their own module on the missile part. The module name will be listed in the title of each section.
+
+## Explosive Warheads (Module Name: `BDExplosivePart`)
+
+Relevant Settings:
+- `HEAT_CONE_HALF_ANGLE` - Half-angle of the HEAT damage cone (in °). Defaults to 2.5.
+- `HEAT_SPALL_MAX_RED` - Maximum spall reduction by spall liners (from 0-1). Defaults to 0.5.
+
+Relevant Fields:
+- `fuseFailureRate` - % chance for the warhead to fail to detonate (from 0-1).
+- `explModelPath` - Model for the explosion. Should be given as a filepath within `GameData`, E.G. BDArmory/Models/explosion/explosion.
+- `explSoundPath` - Sound file for the explosion. Should be given as a filepath within `GameData`, E.G. BDArmory/Sounds/explode1.
+- `tntMass` - Explosive mass of the warhead (in kg).
+- `warheadType` - Can be `standard`, `shapedcharge` or `continuousrod`.
+- `caliber` - Caliber of the warhead (in mm). Used for shaped charge warheads.
+- `apMod` - Shaped charge / frag penetration modifier.
+- `HighExplosive` - Not a field, but rather the `HighExplosive` can be added to a part to set its `tntMass` as well. `HighExplosive` has a RE of 1.5, I.E. the `tntMass` will be 1.5 times the `HighExplosive` mass. Generally missiles should **NOT** use this however, and just specify `tntMass` directly. 
+
+This is the most basic warhead type, where the part itself is the warhead. Standard warheads are unidirectional, and have no modifiers to their explosions. Shaped charge warheads shoot out a hypervelocity jet of metal that acts like a kinetic penetrator. The performance of these depends on the shaped charge `caliber`, `tntMass` and `apMod`, and has been fitted such that the predicted penetration will be in-line with most modern warheads. Penetration decay is proportional to $\frac{1}{1 + (x / 14C)^2}$, where $C$ is the caliber and x is the distance from the detonation point, as such these should generally use impact fuzes rather than proximity fuzing. Blast effects for `shapedcharge` warheads are reduced outside of the cone-of-effect. Finally `continuousrod` warheads have increased frag damage between 30° and 60° of the warhead, and reduced blast effects outside of this area. Missiles with `continuousrod` warheads will also offset their aim point above / below the target (depending on the angle of approach) to ensure they detonate with the target inside their area-of-effect. Note that `continuousrod` warheads generally benefit from `DetonateAtMinimumDistance`.
+
+## Nuclear Warheads (Module Name: `BDModuleNuke`)
+
+Relevant Fields:
+- `flashModelPath` - Model for the nuke's flash. Should be given as a filepath within `GameData`, E.G. BDArmory/Models/explosion/nuke/nukeFlash.
+- `shockModelPath` - Model for the nuke's shockwave. Should be given as a filepath within `GameData`, E.G. BDArmory/Models/explosion/nuke/nukeShock.
+- `blastModelPath` - Model for the nuke's blast. Should be given as a filepath within `GameData`, E.G. BDArmory/Models/explosion/nuke/nukeBlast.
+- `plumeModelPath` - Model for the nuke's smoke plume. Should be given as a filepath within `GameData`, E.G. BDArmory/Models/explosion/nuke/nukePlume.
+- `debrisModelPath` - Model for the nuke's debris cloud. Should be given as a filepath within `GameData`, E.G. BDArmory/Models/explosion/nuke/nukeScatter.
+- `blastSoundPath` - Sound file for the nuke to play. Should be given as a filepath within `GameData`, E.G. BDArmory/Models/explosion/nuke/nukeBoom.
+- `thermalRadius` - Maximum range of effect for the nuke, no damage will be applied beyond this range even if the calculations say there should be damage (in m). Defaults to 750 and has a minimum value of 100.
+- `yield` - Yield of the warhead (in kt). Defaults to 0.05.
+- `fluence` - Amount of heating the bomb causes. Defaults to 0.05.
+- `isEMP` - Boolean, does the nuke have EMP effects?
+- `reportingName` - String, what should the warhead's name be?
+
+Nuclear warheads in BDA+ have extensive appearance customization, using 5 separate models. The flash model will always be displayed, as will the shock. The blast model will only display in-atmosphere (density < 0.05), and the plume and debris model will be displayed when close to the ground, the altitude at which this occurs is based on the `yield`. The damage range of a nuke depends on the `yield` of the nuke as well as the `thermalRadius`, `thermalRadius` is used to clamp the damage radius, and should be seen as a kind of limiter for the range of the nuke's blast. `fluence` is linearly related to the heating caused by the nuke, which scales based on the inverse square law. If `isEMP` is `true`, an EMP effect will be applied, scaling with the square-root of `yield` and inversely with distance.
+
+## EMP Warheads (Module Name: `ModuleEMP`)
+
+Relevant Fields:
+- `proximity` - EMP radius (in m).
+- `AllowReboot` - Does this warhead cause soft EMP damage (temporarily disabling vs. potentially permanently disabling a vehicle)? Defaults to `false`.
+
+EMP damage is based on the EMP radius `proximity`, scaling linearly with target distance. When `AllowReboot` is `true`, the EMP damage dealt is "soft" EMP damage, and "hard" EMP damage, "soft" EMP damage will only disable a target, however "hard" EMP damage will continue to build up while a target is disabled and can eventually permanently disable a vessel, though this damage dissipates over time.
+
+## Cluster Warheads (Module Name: `ClusterBomb`)
+
+Relevant Fields:
+- `subExplModelPath` - Model for the explosion. Should be given as a filepath within `GameData`, E.G. BDArmory/Models/explosion/explosion.
+- `subExplSoundPath` - Sound file for the explosion. Should be given as a filepath within `GameData`, E.G. BDArmory/Sounds/explode1.
+- `deployDelay` - Arming delay (in s).
+- `deployAltitude` - Deploy radar altitude (in m).
+- `submunitionMaxSpeed` - Maximum additional submunition velocity (in m/s).
+- `swapCollidersOnDeploy` - Boolean, should the bomb swap disabled and enabled colliders? Defaults to `true`.
+
+Cluster warheads in BD require specific model setup to use, the submunitions should be called "submunition", and if they're within a fairing, the fairing should be called "fairing". Cluster warheads will deploy at a radar altitude of `deployAltitude` when **descending**. Note that the missile also requires a `BDExplosivePart` module, as the submunition will match the `tntMass` of the `BDExplosivePart` module (but not the `warheadType`). When deployed the submunitions will travel at the original missile's velocity plus some random velocity, with a max of `submunitionMaxSpeed`.
+
+## Custom Warheads (Module Name: `BDCustomWarhead`)
+
+Relevant Fields:
+- `fuseFailureRate` - % chance for the warhead to fail to detonate (from 0-1).
+- `explModelPath` - Model for the explosion. Should be given as a filepath within `GameData`, E.G. BDArmory/Models/explosion/explosion.
+- `explSoundPath` - Sound file for the explosion. Should be given as a filepath within `GameData`, E.G. BDArmory/Sounds/explode1.
+- `smokeTexturePath` - Model for the tracer trail for the bullet. Should be given as a filepath within `GameData`.
+- `bulletTexturePath` - Texture for the bullet to use. Should be given as a filepath within `GameData`, E.G. BDArmory/Textures/bullet.
+- `warheadType` - Name of the bullet type the warhead should use.
+- `maxDeviation` - Dispersion of the bullet as two standard deviations (in °). Defaults to -1. If set to -1, it will use the bullet's `subProjectileDispersion`.
+- `bulletDmgMult` - Multiplier for bullet damage.
+
+These are the most versatile of warhead types, allowing the mod maker to have the missile to launch a bullet when it detonates. The bullet's velocity is set to be the missile's velocity PLUS the config-specified bullet velocity, only the config-specified bullet velocity is affected by `maxDeviation`. `BDCustomWarhead`s can be used for things like kinetic missiles, armor-piercing and semi-armor piercing warheads, larger pre-formed fragments (useful for things like space combat, can also be used for standard fragmentation though this is not recommended due to performance reasons), or as a simpler way of implementing cluster munitions. This also allows for warheads that continue on despite the missile being shot down, for things like anti-ship missiles etc. where a close interception might still leave a viable warhead that damages the ship regardless. Note that the `projectileTTL` of the bullet config should be used to specify the lifetime of the warhead before it despawns.
+
+# Cluster, Multi-Stage and Missile Launchers Using `MultiMissileLauncher`
+
+## Cluster / Multi-Stage Missiles
+
+Relevant Fields (Module Name: `MultiMissileLauncher`):
+- `isClusterMissile` - Boolean, should be set to `true` for cluster / multi-stage missiles.
+- `isMultiLauncher` - Boolean, should be set to `false` for cluster / multi-stage missiles.
+- `launchTransformName` - Name of the parent transform for all sub-missile launch rails. The sub-missile transforms should be called `missile1`, `missile2`, etc. and should be aligned with the direction the sub-missile should face.
+- `subMunitionName` - Name of the sub-missile, should match the part's name.
+- `subMunitionPath` - File path of the submunition missile's model.
+- `salvoSize` - Number of missile to be fired at once. Should match the number of missile transforms.
+- `setSalvoSize` - Boolean, should the salvo size be user configurable in the hangar? Defaults to `false` and should remain `false for cluster / multi-stage missiles.
+- `rippleRPM` - How fast should the missiles be fired? Should be set high to ensure all sub-missiles are launched.
+- `clusterMissileTriggerDist` - Override for missile's detonation distance to deploy sub-missiles (in m).
+- `useSymCounterpart ` - Boolean, used for multi-launchers allowing simultaneous launches from symmetry counterparts. Should be set to `false` for cluster missiles.
+- `displayOrdinance` - Boolean, should sub-missiles be displayed in the model? Defaults to `true`.
+- `displayOrdinanceHasColliders` - Boolean, should sub-missiles have colliders in the model? Doesn't really improve performance, so mostly should be used for disabling colliders. Defaults to `true`.
+- `offset` - Distance the sub-missile should be offset forwards when launching (in m), mostly used to avoid clipping / physics issues.
+- `ignoreLauncherColliders` - Boolean, should the sub-missile temporarily disable colliders post-launch? Should be avoided if possible for cluster / multi-stage missiles, defaults to `false`.
+- `overrideReferenceTransform` - Boolean, should missile use vessel forwards instead of sub-missile forwards? Should be used if sub-missiles are not pointed forwards, defaults to `false`.
+
+Cluster / multi-stage missiles can be created using the module `MultiMissileLauncher`, examples of this can be found in BDArmory-Extended. The model of the missile should have a transform, specified by `launchTransformName`, with child transforms `missile1`, `missile2, etc. placed and oriented where you want your sub-missiles to be. Remember that you can also include fairings in `MissileLauncher`, for more information see [Modelling and Booster Definitions](#modelling-and-booster-definitions). The sub-missiles can be specified via `subMunitionName`, which should match their part name, and `subMunitionPath`, which should lead to the model that should represent them in-flight, if `displayOrdinance` is `true`. To allow the missiles to deploy correctly, the model either has to take this into account, or `offset` should be used to ensure the sub-missiles separate sufficiently from the parent missile when launching. In extreme cases, `overrideReferenceTransform` can be used, however as it temporarily disables the sub-missiles colliders this can be troublesome when combined with a short `clusterMissileTriggerDist` when used in cluster / multi-stage missiles and should be avoided if possible. For the display models, `displayOrdinanceHasColliders` can be set to `false` to remove collisions from them if desired, though there isn't much of a performance gain from doing so.
